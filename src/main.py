@@ -1,18 +1,31 @@
 """the main module for the HiveBox FastAPI application."""
+import os
+import shutil
+from datetime import datetime, timezone, timedelta
+from dotenv import load_dotenv
+import psutil
 from fastapi import FastAPI, HTTPException
 import httpx
-from datetime import datetime, timezone, timedelta
+from prometheus_fastapi_instrumentator import Instrumentator
+
 
 app = FastAPI(
     title="HiveBox",
     description="A sample API",
     version="1.0.0",
 )
+instrumentator = Instrumentator()
+instrumentator.instrument(app).expose(
+    app,
+    endpoint="/prometheus",
+    include_in_schema=False,
+)
+load_dotenv()
 
 SENSEBOX_IDS = [
-    "5eba5fbad46fb8001b799786",
-    "5c21ff8f919bf8001adf2488",
-    "5ade1acf223bd80019a1011c",
+    os.getenv("SENSEBOX_ID_1"),
+    os.getenv("SENSEBOX_ID_2"),
+    os.getenv("SENSEBOX_ID_3"),
 ]
 
 BASE_URL = "https://api.opensensemap.org/boxes"
@@ -62,12 +75,21 @@ async def get_temperature():
             detail="No recent temperature data found.",
         )
 
+    average_temperature = sum(temperatures) / len(temperatures)
+    status: str
+    if average_temperature >= 37:
+        status = "too hot"
+    elif average_temperature <= 10:
+        status = "too cold"
+    else:
+        status = "good"
+
+    print(temperatures)
+
     return {
-        "average_temperature": round(
-            sum(temperatures) / len(temperatures),
-            2,
-        ),
+        "average_temperature": round(average_temperature, 2),
         "boxes_used": len(temperatures),
+        "Status": status,
     }
 
 
@@ -87,3 +109,31 @@ def version():
 def health():
     """Return the health status of the application."""
     return {"status": "ok"}
+
+@app.get("/metrics")
+def metrics():
+    """Return basic system metrics."""
+
+    load_1, load_5, load_15 = os.getloadavg()
+    memory = psutil.virtual_memory()
+    disk = shutil.disk_usage("/")
+
+    return {
+        "cpu": {
+            "load_1min": round(load_1, 2),
+            "load_5min": round(load_5, 2),
+            "load_15min": round(load_15, 2),
+            "usage_percent": psutil.cpu_percent(interval=1),
+        },
+        "memory": {
+            "total_mb": round(memory.total / (1024 * 1024), 2),
+            "used_mb": round(memory.used / (1024 * 1024), 2),
+            "available_mb": round(memory.available / (1024 * 1024), 2),
+            "usage_percent": memory.percent,
+        },
+        "disk": {
+            "total_gb": round(disk.total / (1024**3), 2),
+            "used_gb": round(disk.used / (1024**3), 2),
+            "free_gb": round(disk.free / (1024**3), 2),
+        },
+    }
