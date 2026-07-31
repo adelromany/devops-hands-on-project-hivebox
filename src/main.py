@@ -1,18 +1,25 @@
 """the main module for the HiveBox FastAPI application."""
 import os
 import shutil
+from datetime import datetime, timezone, timedelta
 from dotenv import load_dotenv
 import psutil
 from fastapi import FastAPI, HTTPException
 import httpx
-from datetime import datetime, timezone, timedelta
+from prometheus_fastapi_instrumentator import Instrumentator
+
 
 app = FastAPI(
     title="HiveBox",
     description="A sample API",
     version="1.0.0",
 )
-
+instrumentator = Instrumentator()
+instrumentator.instrument(app).expose(
+    app,
+    endpoint="/prometheus",
+    include_in_schema=False,
+)
 load_dotenv()
 
 SENSEBOX_IDS = [
@@ -32,7 +39,6 @@ async def fetch_sensebox(box_id: str) -> dict:
         response = await client.get(url)
         response.raise_for_status()
         return response.json()
-        
 
 
 @app.get("/temperature")
@@ -76,7 +82,7 @@ async def get_temperature():
     elif average_temperature <= 10:
         status = "too cold"
     else:
-        status = "good"    
+        status = "good"
 
     print(temperatures)
 
