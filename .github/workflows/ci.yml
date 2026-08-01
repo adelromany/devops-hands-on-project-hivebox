@@ -100,21 +100,19 @@
             config: |
               p/python
               p/security-audit
-
-    terrascan:
-
-      name: Kubernetes Security Scan
-
+        
+    trivy-scan:
+      name: Scan Kubernetes Manifests
       runs-on: ubuntu-latest
-
       steps:
-
-        - name: Checkout code
+        - name: Checkout Code
           uses: actions/checkout@v4
 
-        - name: Run Terrascan
-          uses: tenable/terrascan-action@main
+        - name: Run Trivy Vulnerability Scanner
+          uses: aquasecurity/trivy-action@v0.36.0
           with:
-            iac_type: kubernetes
-            iac_dir: kube_files
-            policy_type: all
+            scan-type: 'config'
+            scan-ref: './kube_files'
+            format: 'table'
+            exit-code: '1' # Fails the build if issues are found
+            severity: 'HIGH,CRITICAL'
