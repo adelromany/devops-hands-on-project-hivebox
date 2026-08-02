@@ -18,6 +18,10 @@ spec:
     spec:
       nodeSelector:
         kubernetes.io/hostname: hivebox-cluster-worker
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
 
       containers:
         - name: hivebox-apiserver
@@ -25,6 +29,14 @@ spec:
           imagePullPolicy: Never
           ports:
             - containerPort: 8000
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
 
 ---
 apiVersion: v1
