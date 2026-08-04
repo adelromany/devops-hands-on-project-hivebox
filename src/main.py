@@ -1,119 +1,77 @@
-"""the main module for the HiveBox FastAPI application."""
+"""Main application entrypoint for the HiveBox FastAPI service."""
+
+from __future__ import annotations
+
 import os
 import shutil
-from datetime import datetime, timezone, timedelta
-from dotenv import load_dotenv
+from contextlib import asynccontextmanager
+
 import psutil
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
-import httpx
 from prometheus_fastapi_instrumentator import Instrumentator
+
+from src.services.cache import CacheService
+from src.services.health import is_ready
+from src.services.scheduler import start_scheduler
+from src.services.sensebox import get_temperature as get_temperature_data
+from src.services.storage import StorageService
+
+load_dotenv()
+
+storage = StorageService()
+cache = CacheService()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """FastAPI lifespan handler used to start the background scheduler."""
+    start_scheduler(storage, cache)
+    yield
 
 
 app = FastAPI(
     title="HiveBox",
     description="A sample API",
     version="1.0.0",
+    lifespan=lifespan,
 )
+
 instrumentator = Instrumentator()
 instrumentator.instrument(app).expose(
     app,
     endpoint="/prometheus",
     include_in_schema=False,
 )
-load_dotenv()
-
-SENSEBOX_IDS = [
-    os.getenv("SENSEBOX_ID_1"),
-    os.getenv("SENSEBOX_ID_2"),
-    os.getenv("SENSEBOX_ID_3"),
-]
-
-BASE_URL = "https://api.opensensemap.org/boxes"
-
-
-async def fetch_sensebox(box_id: str) -> dict:
-    """Fetch SenseBox data from the OpenSenseMap API."""
-    url = f"{BASE_URL}/{box_id}"
-
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        response = await client.get(url)
-        response.raise_for_status()
-        return response.json()
 
 
 @app.get("/temperature")
-async def get_temperature():
+async def temperature() -> dict[str, object]:
     """Return the average temperature of all recent SenseBoxes."""
-
-    temperatures = []
-
-    for box_id in SENSEBOX_IDS:
-        data = await fetch_sensebox(box_id)
-
-        sensor = next(
-            (s for s in data["sensors"] if s["title"] == "Temperatur"),
-            None,
-        )
-
-        if sensor is None:
-            continue
-
-        measurement = sensor["lastMeasurement"]
-
-        timestamp = datetime.fromisoformat(
-            measurement["createdAt"].replace("Z", "+00:00")
-        )
-
-        if datetime.now(timezone.utc) - timestamp > timedelta(hours=1):
-            continue
-
-        temperatures.append(float(measurement["value"]))
-
-    if not temperatures:
-        raise HTTPException(
-            status_code=404,
-            detail="No recent temperature data found.",
-        )
-
-    average_temperature = sum(temperatures) / len(temperatures)
-    status: str
-    if average_temperature >= 37:
-        status = "too hot"
-    elif average_temperature <= 10:
-        status = "too cold"
-    else:
-        status = "good"
-
-    print(temperatures)
-
-    return {
-        "average_temperature": round(average_temperature, 2),
-        "boxes_used": len(temperatures),
-        "Status": status,
-    }
+    return await get_temperature_data(cache)
 
 
 @app.get("/")
-def root():
+def root() -> dict[str, str]:
     """Return the root endpoint."""
     return {"message": "Welcome to HiveBox!"}
 
 
 @app.get("/version")
-def version():
+def version() -> dict[str, str]:
     """Return the application version."""
     return {"version": app.version}
 
 
 @app.get("/health")
-def health():
+def health() -> dict[str, str]:
     """Return the health status of the application."""
     return {"status": "ok"}
 
-@app.get("/metrics")
-def metrics():
-    """Return basic system metrics."""
 
+@app.get("/metrics")
+def metrics() -> dict[str, object]:
+    """Return basic system metrics."""
     load_1, load_5, load_15 = os.getloadavg()
     memory = psutil.virtual_memory()
     disk = shutil.disk_usage("/")
@@ -137,3 +95,29 @@ def metrics():
             "free_gb": round(disk.free / (1024**3), 2),
         },
     }
+
+
+@app.get("/store")
+async def store() -> dict[str, str]:
+    """Upload the latest temperature payload to MinIO."""
+    data = cache.get()
+    if data is None:
+        data = await get_temperature_data(cache)
+
+    filename = await storage.upload(data)
+    return {
+        "status": "stored",
+        "file": filename,
+    }
+
+
+@app.get("/readyz")
+async def readyz() -> dict[str, str]:
+    """Return the readiness status of the application."""
+    if await is_ready():
+        return {"status": "ready"}
+
+    raise HTTPException(
+        status_code=503,
+        detail="Application is not ready",
+    )

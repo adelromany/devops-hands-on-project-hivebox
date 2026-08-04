@@ -515,3 +515,197 @@ Automated testing ensures the application behaves correctly and helps prevent re
 - ✅ Docker image build automated
 - ✅ Docker image published to Docker Hub
 - ✅ `/version` endpoint verified in CI
+
+# Phase 4: Expand - Constructing a Shell
+
+## Objective
+
+Expand the HiveBox application by making it Kubernetes-ready, improving observability, implementing integration testing, and introducing Continuous Delivery.
+
+---
+
+## 4.1 Tools Used
+
+* Kind
+* Kubectl
+* Prometheus
+* GitHub Actions
+* Trivy
+* Semgrep
+
+---
+
+## 4.2 Application
+
+The application was enhanced with additional configuration options, monitoring capabilities, and improved business logic.
+
+### Configurable senseBoxes
+
+The application now loads the configured senseBox IDs from environment variables instead of hardcoded values.
+
+### Why?
+
+Using environment variables makes the application portable across development, testing, and production environments without requiring code changes.
+
+---
+
+### Metrics Endpoint
+
+#### GET /metrics
+
+Returns Prometheus metrics for the running application.
+
+Requirements implemented:
+
+* Exposes default Prometheus application metrics.
+* Compatible with Prometheus scraping.
+
+Example:
+
+```text
+# HELP python_gc_objects_collected_total Objects collected during gc
+# TYPE python_gc_objects_collected_total counter
+...
+```
+
+### Why?
+
+Application metrics provide operational visibility and allow monitoring systems such as Prometheus to collect runtime statistics.
+
+---
+
+### Enhanced Temperature Endpoint
+
+#### GET /temperature
+
+Returns the current average temperature calculated from the configured senseBoxes.
+
+Requirements implemented:
+
+* Retrieves live data from the OpenSenseMap API.
+* Uses configurable senseBox IDs from environment variables.
+* Ignores measurements older than one hour.
+* Calculates the average temperature.
+* Returns a temperature status based on the calculated average.
+
+Status rules:
+
+| Average Temperature | Status   |
+| ------------------- | -------- |
+| Less than 10°C      | Too Cold |
+| 11°C - 36°C         | Good     |
+| More than 37°C      | Too Hot  |
+
+Example response:
+
+```json
+{
+  "average_temperature": 26.45,
+  "status": "Good"
+}
+```
+
+### Why?
+
+Returning a status simplifies interpreting sensor data and makes the API easier for consumers to use.
+
+---
+
+## 4.3 Container Orchestration
+
+The project was prepared for Kubernetes deployment.
+
+Implemented improvements:
+
+* KIND cluster configuration created.
+* Ingress-NGINX configured for local Kubernetes access.
+* Kubernetes manifests created for:
+
+  * Deployment
+  * Service
+  * Ingress
+  * Configurations required to run the application
+
+### Why?
+
+Kubernetes provides scalable and reliable application deployment while KIND offers a lightweight local Kubernetes environment for development and testing.
+
+---
+
+## 4.4 Continuous Integration
+
+The CI pipeline was expanded with additional validation steps.
+
+The workflow performs the following:
+
+1. Checkout the repository.
+2. Install project dependencies.
+3. Run unit tests.
+4. Run integration tests.
+5. Run Pylint.
+6. Run Hadolint.
+7. Build the Docker image.
+8. Run Semgrep static analysis.
+9. Run Trivy to scan Docker images and Kubernetes manifests for vulnerabilities and misconfigurations.
+10. Apply Continuous Integration best practices.
+
+### Why?
+
+Integration testing validates the application as a complete system, while security scanning helps identify vulnerabilities and misconfigurations early in the development lifecycle.
+
+---
+
+## 4.5 Continuous Delivery
+
+A Continuous Delivery (CD) workflow was implemented using GitHub Actions.
+
+Implemented features:
+
+* Automated release workflow.
+* Builds production Docker images.
+* Tags images using application versions.
+* Publishes versioned Docker images to GitHub Container Registry (GHCR).
+
+### Why?
+
+Continuous Delivery automates the release process, making deployments repeatable, reliable, and consistent while providing versioned container images for future deployments.
+
+---
+
+## 4.6 Testing
+
+Integration tests were implemented to validate the running application.
+
+The tests verify:
+
+* `/version` endpoint.
+* `/temperature` endpoint.
+* `/metrics` endpoint.
+* Kubernetes deployment accessibility.
+* End-to-end API functionality.
+
+Run the tests locally:
+
+```bash
+pytest
+```
+
+---
+
+## Phase 4 Deliverables
+
+* ✅ Configurable senseBox IDs using environment variables
+* ✅ `/metrics` endpoint implemented
+* ✅ Prometheus metrics exposed
+* ✅ Temperature status calculation implemented
+* ✅ Integration tests implemented
+* ✅ KIND cluster configuration
+* ✅ Kubernetes Deployment manifest
+* ✅ Kubernetes Service manifest
+* ✅ Kubernetes Ingress manifest
+* ✅ GitHub Actions CI pipeline extended
+* ✅ Semgrep integrated
+* ✅ Trivy integrated
+* ✅ Continuous Integration best practices applied
+* ✅ GitHub Actions Continuous Delivery workflow
+* ✅ Versioned Docker images published to GitHub Container Registry (GHCR)

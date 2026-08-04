@@ -27,8 +27,9 @@ mock_data = {
 }
 
 
-@patch("src.main.fetch_sensebox", new_callable=AsyncMock)
-def test_temperature(mock_fetch):
+@patch("src.services.sensebox.SENSEBOX_IDS", ["box-1", "box-2", "box-3"])
+@patch("src.services.sensebox.fetch_sensebox", new_callable=AsyncMock)
+def test_temperature(mock_fetch, _mock_ids):
     """Test the /temperature endpoint."""
 
     # Every call to fetch_sensebox returns the same mocked data
@@ -40,7 +41,7 @@ def test_temperature(mock_fetch):
     assert response.json() == {
         "average_temperature": 30.0,
         "boxes_used": 3,
-        "Status": "good",
+        "status": "good",
     }
 
     # Ensure one request was made for each configured SenseBox
