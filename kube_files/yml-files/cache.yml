@@ -1,0 +1,32 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hivebox-cache-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hivebox-cache
+  template:
+    metadata:
+      labels:
+        app: hivebox-cache
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: hivebox-cluster-worker
+      containers:
+      - name: hivebox-cache-container
+        image: valkey/valkey:6.1.1
+        imagePullPolicy: IfNotPresent
+        ports:
+          - containerPort: 6379
+
+        volumeMounts:
+          - name: hivebox-cache-volume
+            mountPath: /data
+      volumes:
+        - name: hivebox-cache-volume
+          persistentVolumeClaim:
+            claimName: hivebox-cache-pvc
+---

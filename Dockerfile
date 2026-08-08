@@ -10,7 +10,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Create a non-root user
-RUN useradd --create-home appuser
+RUN groupadd -g 1000 appuser && \
+    useradd -m -u 1000 -g 1000 appuser
 USER appuser
 
 EXPOSE 8000

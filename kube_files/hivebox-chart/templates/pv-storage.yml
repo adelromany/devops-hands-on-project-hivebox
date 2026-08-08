@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ .Values.storage.pv.name }}
+spec:
+  capacity:
+    storage: {{ .Values.storage.pv.capacity }}
+  accessModes:
+    {{- range .Values.storage.pv.accessModes }}
+    - {{ . }}
+    {{- end }}
+  storageClassName: {{ .Values.storage.pv.storageClass }}
+  persistentVolumeReclaimPolicy: Retain
+  hostPath:
+    path: {{ .Values.storage.pv.hostPath.path }}

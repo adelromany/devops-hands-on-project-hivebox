@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.storage.name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.storage.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.storage.name }}
+    spec:
+      containers:
+      - name: {{ .Values.storage.name }}-container
+        image: "{{ .Values.storage.image.repository }}:{{ .Values.storage.image.tag }}"
+        imagePullPolicy: {{ .Values.storage.imagePullPolicy }}
+        args:
+          - server
+          - /data
+          - --console-address
+          - ":9001"
+        env:
+          - name: MINIO_ROOT_USER
+            value: {{ .Values.storage.rootUser }}
+          - name: MINIO_ROOT_PASSWORD
+            value: {{ .Values.storage.rootPassword }}
+        ports:
+          - containerPort: 9000
+          - containerPort: 9001
+        volumeMounts:
+          - name: {{ .Values.storage.pv.name }}
+            mountPath: /data
+      volumes:
+        - name: {{ .Values.storage.pv.name }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.storage.pvc.name }}

@@ -5,3 +5,4 @@ src/__pycache__
 .pylintrc
 text.txt
 kube_files
+datastorage

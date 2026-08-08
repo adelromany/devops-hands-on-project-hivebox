@@ -1,3 +1,4 @@
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -25,10 +26,8 @@ spec:
 
       containers:
         - name: hivebox-apiserver
-          image: hivebox_f4:latest
+          image: hivebox:f5
           imagePullPolicy: Never
-          ports:
-            - containerPort: 8000
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -37,24 +36,11 @@ spec:
               drop:
                 - ALL
             readOnlyRootFilesystem: true
-
----
-apiVersion: v1
-kind: Service
-
-metadata:
-  name: hivebox-service
-
-spec:
-  selector:
-    app: hivebox
-
-  ports:
-    - protocol: TCP
-      port: 8000
-      targetPort: 8000
-
-  type: ClusterIP
+          envFrom:
+            - configMapRef:
+                name: hivebox-config
+          ports:
+            - containerPort: 8000
 
 ---
 apiVersion: networking.k8s.io/v1
@@ -62,9 +48,7 @@ kind: Ingress
 
 metadata:
   name: hivebox-ingress
-  annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /
-
+  
 spec:
   ingressClassName: nginx
 

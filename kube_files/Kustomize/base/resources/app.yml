@@ -1,0 +1,65 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hivebox-deployment
+
+spec:
+  replicas: 3
+
+  selector:
+    matchLabels:
+      app: hivebox
+
+  template:
+    metadata:
+      labels:
+        app: hivebox
+
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: hivebox-cluster-worker
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+
+      containers:
+        - name: hivebox-apiserver
+          image: hivebox:f5
+          imagePullPolicy: Never
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          envFrom:
+            - configMapRef:
+                name: hivebox-config
+          ports:
+            - containerPort: 8000
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+
+metadata:
+  name: hivebox-ingress
+  
+spec:
+  ingressClassName: nginx
+
+  rules:
+    - host: hivebox.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hivebox-service
+                port:
+                  number: 8000

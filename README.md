@@ -709,3 +709,16 @@ pytest
 * ✅ Continuous Integration best practices applied
 * ✅ GitHub Actions Continuous Delivery workflow
 * ✅ Versioned Docker images published to GitHub Container Registry (GHCR)
+---
+### pash 5
+
+## Configure the Kubernetes app manifest to use /readyz as a readiness probe.
+
+that will make Kubernetes will periodically make a request equivalent to:
+
+GET http://<pod-ip>:8000/readyz
+
+Your FastAPI endpoint returns:
+
+HTTP 200 → pod is considered Ready and can receive traffic.
+HTTP 503 → pod is considered Not Ready and Kubernetes removes it from the Service's ready endpoints.

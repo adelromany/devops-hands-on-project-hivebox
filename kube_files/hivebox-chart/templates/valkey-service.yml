@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.cache.service.name }}
+spec:
+  type: ClusterIP
+  selector:
+    app: {{ .Values.cache.selector.app }}
+  ports:
+    - port: {{ .Values.cache.ports.containerPort }}
+      targetPort: {{ .Values.cache.ports.containerPort }}
+      protocol: TCP

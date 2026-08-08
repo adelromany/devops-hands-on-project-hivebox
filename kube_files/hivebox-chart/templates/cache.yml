@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.cache.service.name }}-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.cache.service.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.cache.service.name }}
+    spec:
+      nodeSelector:
+        {{- toYaml .Values.nodeSelector | nindent 8 }}
+      containers:
+      - name: {{ .Values.cache.service.name }}-container
+        image: "{{ .Values.cache.image.repository }}:{{ .Values.cache.image.tag }}"
+        imagePullPolicy: {{ .Values.cache.image.imagePullPolicy }}
+        ports:
+          - containerPort: {{ .Values.cache.ports.containerPort }}
+        volumeMounts:
+          - name: {{ .Values.cache.pv.name }}
+            mountPath: /data
+      volumes:
+        - name: {{ .Values.cache.pv.name }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.cache.pvc.name }} 

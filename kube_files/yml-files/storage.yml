@@ -1,0 +1,41 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hivebox-storage-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hivebox-storage
+  template:
+    metadata:
+      labels:
+        app: hivebox-storage
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: hivebox-cluster-worker
+      containers:
+      - name: hivebox-storage-container
+        image: minio/minio:latest
+        args:
+          - server
+          - /data
+          - --console-address
+          - ":9001"
+        env:
+          - name: MINIO_ROOT_USER
+            value: minioadmin
+          - name: MINIO_ROOT_PASSWORD
+            value: minioadmin
+        ports:
+          - containerPort: 9000
+          - containerPort: 9001
+        volumeMounts:
+          - name: hivebox-storage-volume
+            mountPath: /data
+      volumes:
+        - name: hivebox-storage-volume
+          persistentVolumeClaim:
+            claimName: hivebox-pvc
+---

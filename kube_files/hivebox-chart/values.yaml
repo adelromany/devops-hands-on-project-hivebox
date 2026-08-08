@@ -1,0 +1,123 @@
+name: hivebox
+replicaCount: 3
+
+image:
+  repository: hivebox
+  tag: f5
+  pullPolicy: Never
+
+service:
+  selector:
+    app: hivebox
+  name: hivebox-service
+  port: 8000
+  targetPort: 8000
+  type: ClusterIP
+
+configMapName: hivebox-config
+
+nodeSelector:
+  kubernetes.io/hostname: hivebox-cluster-worker
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  runAsNonRoot: true
+  runAsUser: 1000
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+cache:
+  selector:
+    app: valkey
+
+  service:
+    name: valkey
+    port: 6379
+    targetPort: 6379
+  
+  enabled: true
+
+  image:
+    repository: valkey/valkey
+    tag: latest
+    imagePullPolicy: IfNotPresent
+
+  ports:
+    containerPort: 6379
+  
+  pv:
+    name: hivebox-cache-pv
+    storageClass: manual
+    capacity: 1Gi
+    accessModes:
+      - ReadWriteOnce
+    hostPath:
+      path: /home/dev/havebox/devops-hivebox/datastorage/cache
+
+  pvc:
+    name: hivebox-cache-pvc
+    storageClass: manual
+    volumeName: hivebox-cache-pv
+    storage: 1Gi
+  
+
+
+storage:
+  name: hivebox-storage
+  image:
+    repository: minio/minio
+    tag: latest
+    imagePullPolicy: IfNotPresent
+  rootUser: minioadmin
+  rootPassword: minioadmin
+  
+  selector:
+    app: hivebox-storage
+  
+  service:
+    name: minio
+    port: 9000
+    targetPort: 9000
+
+  enabled: true
+
+  pvc:
+    name: hivebox-storage-pvc
+    storageClass: manual
+    volumeName: hivebox-storage-pv
+    storage: 1Gi
+  
+  pv:
+    name: hivebox-storage-pv
+    storageClass: manual
+    capacity: 1Gi
+    accessModes:
+      - ReadWriteOnce
+    hostPath:
+      path: /home/dev/havebox/devops-hivebox/datastorage
+
+
+ingress:
+  enabled: true
+  name: hivebox-ingress
+  class: nginx
+  host: hivebox.local
+  backend:
+    service:
+      name: hivebox-service
+      port: 8000
+
+# httpRoute:
+#   enabled: true
+#   parentRefs:
+#     - name: hivebox-gateway
+#       namespace: default
+#       sectionName: http
+

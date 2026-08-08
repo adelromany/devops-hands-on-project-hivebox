@@ -15,8 +15,8 @@ class CacheService:
 
     def __init__(self) -> None:
         self.client = valkey.Valkey(
-            host=os.getenv("VALKEY_HOST", "localhost"),
-            port=int(os.getenv("VALKEY_PORT", 6379)),
+            host=os.getenv("CACHE_HOST", "localhost"),
+            port=int(os.getenv("CACHE_PORT", 6379)),
             decode_responses=True,
         )
         self.key = "hivebox:temperature"

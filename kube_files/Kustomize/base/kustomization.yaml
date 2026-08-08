@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./resources/app.yml
+  - ./resources/cache.yml
+  - ./resources/configmap.yml
+  - ./resources/pv.yml
+  - ./resources/pvc.yml
+  - ./resources/services.yml
+  - ./resources/storage.yml
+
